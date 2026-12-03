@@ -223,7 +223,7 @@ riskSegments的每个元素的详细内容如下：
     "requestId": "1264bbbc8d9dd29983c47547657eb936",
     "code": 1100,
     "message": "success",
-    "riskLevel": "PASS",
+    "riskLevel": "REJECT",
     "riskLabel1": "politics",
     "riskLabel2": "politics",
     "riskLabel3": "politics",
@@ -258,7 +258,7 @@ riskSegments的每个元素的详细内容如下：
             "inputMedia": "text",
             "allLabels": [
                 {
-                    "riskLevel": "PASS",
+                    "riskLevel": "REJECT",
                     "riskLabel1": "politics",
                     "riskLabel2": "politics",
                     "riskLabel3": "politics",
