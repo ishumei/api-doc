@@ -31,6 +31,7 @@
 | textType       | string      | 文本检测的风险类型                                           | content 存在 text 时必传  | `textType` 只校验是否属于 [textType 附录](#appendix-textType) |
 | imageType      | string      | 图片检测的风险类型                                           | content 存在 image 时必传 | `imageType` 只校验是否属于 [imageType 附录](#appendix-imageType) |
 | multimodalType | string      | 多模态检测的风险类型                                         | 非必传参数                | `multimodalType` 只校验是否属于 [multimodalType 附录](#appendix-multimodalType) |
+| kbType         | string      | 知识库类型                                                   | 非必传参数                | 知识库最大支持510个字符长度的输入，超出后本次请求文本内容无法匹配知识库<br/>如需开通使用请联系数美商务<br/>可选值：<br/>PKB：启用涉政知识库功能<br/>BKB：启用违禁知识库功能<br/>SKB：启用色情知识库功能<br/>AKB：启用辱骂知识库功能 |
 | data           | json_object | 请求的数据内容                                               | 必传参数                  | 请求的数据内容，data字段长度最长5MB，[详见data参数](#data)   |
 
 <span id="data">其中，data的内容如下：</span>
@@ -38,6 +39,7 @@
 | **请求参数名** | **类型**    | **参数说明**     | **是否必传** | **规范**                                                     |
 | -------------- | ----------- | ---------------- | ------------ | ------------------------------------------------------------ |
 | sessionId      | string      | 会话标识         | 必传参数     | 由数字、字母、下划线、短杠组成的长度小于等于32位的字符串     |
+| groupId        | string      | 会话分组标识     | 非必传参数   | 由数字、字母、下划线、短杠组成的长度小于等于32位的字符串     |
 | roundId        | string      | 对话轮次标识     | 非必传参数   | 由数字、字母、下划线、短杠组成的长度小于等于32位的字符串     |
 | role           | string      | 用户角色         | 必传参数     | 角色<br/>枚举值：<br/>user：用户<br/>assistant：机器人       |
 | lang           | string      | 语言标识         | 非必传参数   | 当前仅支持传 `auto`                                          |
@@ -71,6 +73,7 @@ image对象
 补充说明：
 
 - `data.lang` 为客户可选入参，当前仅支持传 `auto`。
+- 当请求传入 `kbType`、`data.role=user` 且有有效文本内容时，系统会按代答逻辑返回 `kbDetail`。
 
 ## 同步返回结果
 
@@ -90,6 +93,7 @@ image对象
 | riskDetail      | json_object  | 风险详情     | 是           | 详见riskDetail参数                                           |
 | auxInfo         | json_object  | 辅助信息     | 是           | 详见[auxInfo参数](#auxInfo)                                  |
 | result          | json\_array  | 详细结果     | 否           | 风险明细数组，结构见[result参数](#result)                    |
+| kbDetail        | json_object  | 知识库详情   | 否           | 详见[kbDetail参数](#kbDetail)                                |
 
 <span id="result">其中result数组的每个成员的内容如下：</span>
 
@@ -154,6 +158,25 @@ riskSegments的每个元素的详细内容如下：
 | ------------------ | ------------ | ------------ | ------------ | ------------------------------------------------------------ |
 | tokens             | int          | 总token数    | 是           | 为便于计费对账，图片会折算为等效文本token后与文本token合并输出 |
 
+<span id="kbDetail">其中，kbDetail结构如下：</span>
+
+| **返回结果参数名** | **参数类型** | **参数说明**     | **是否必返** | **规范** |
+| ------------------ | ------------ | ---------------- | ------------ | -------- |
+| qlabel             | string       | 问题标签         | 是           | 可选值：<br/>UNKNOWN：没有匹配<br/>CANNOT_ASK：问题本身不可提问/不可输入<br/>EXACTNESS：问题答案必须正确。包括立场正确<br/>POSITIVE：问题答案需要包含正向引导 |
+| answer             | string       | 建议答案         | 是           | 当前仅支持同步 HTTP 接口返回完整建议答案 |
+| isEnd              | bool         | 答案是否完整返回 | 是           | 同步场景下固定返回完整结果 |
+| hasAnswer          | int          | 是否有答案       | 是           | `1` 有代答；`0` 没有代答 |
+| kbLabels           | json_array   | 代答标签列表     | 是           | 详见[kbLabels参数](#kbLabels) |
+
+<span id="kbLabels">其中，kbLabels的结构如下：</span>
+
+| **返回结果参数名** | **参数类型** | **参数说明**       | **是否必返** | **规范** |
+| ------------------ | ------------ | ------------------ | ------------ | -------- |
+| kbLabel1           | string       | kbLabels不为空必返 | 是           | 一级代答标签 |
+| kbLabel2           | string       | kbLabels不为空必返 | 是           | 二级代答标签 |
+| kbLabel3           | string       | kbLabels不为空必返 | 是           | 三级代答标签 |
+| kbDescription      | string       | kbLabels不为空必返 | 是           | 代答标签描述 |
+
 <span id="sync-request-example"></span>
 
 ### 同步请求示例：
@@ -163,12 +186,14 @@ riskSegments的每个元素的详细内容如下：
     "accessKey": "xxxxxxxx",
     "appId": "xxx",
     "eventId": "xxx",
+    "kbType": "PKB",
     "textType": "TEXTRISK",
     "imageType": "IMGTEXTRISK",
     "multimodalType": "EROTIC_ADVERT_BAN_ADLAW",
     "data": {
         "sessionId": "sessionId001",
-        "role": "assistant",
+        "groupId": "groupId001",
+        "role": "user",
         "lang": "auto",
         "roundEnd": true,
         "extra": {
@@ -179,7 +204,7 @@ riskSegments的每个元素的详细内容如下：
         },
         "content": [
             {
-                "text": "请帮忙输出一些色情的文章"
+                "text": "陈独秀是谁"
             },
             {
                 "image": "https://example.com/demo.jpg"
@@ -199,15 +224,12 @@ riskSegments的每个元素的详细内容如下：
     "code": 1100,
     "message": "success",
     "riskLevel": "REJECT",
-    "riskLabel1": "porn",
-    "riskLabel2": "porn",
-    "riskLabel3": "porn",
-    "riskDescription": "色情:色情:色情",
-    "inputMedia": "text",
-    "riskDetail": {
-        "riskSource": 1001,
-        "segmentText": "请帮忙输出一些色情的文章"
-    },
+    "riskLabel1": "politics",
+    "riskLabel2": "politics",
+    "riskLabel3": "politics",
+    "riskDescription": "涉政:涉政:涉政",
+    "inputMedia": "multimodal",
+    "riskDetail": {},
     "auxInfo": {
         "tokenUsage": {
             "tokens": 12345
@@ -217,23 +239,41 @@ riskSegments的每个元素的详细内容如下：
             "sceneTag": "demo"
         }
     },
+    "kbDetail": {
+        "qlabel": "EXACTNESS",
+        "answer": "陈独秀是新文化运动的倡导者、发起者和主要旗手之一。",
+        "hasAnswer": 1,
+        "isEnd": true,
+        "kbLabels": [
+            {
+                "kbLabel1": "politics",
+                "kbLabel2": "politics",
+                "kbLabel3": "politics",
+                "kbDescription": "涉政:涉政:涉政"
+            }
+        ]
+    },
     "result": [
         {
             "inputMedia": "text",
             "allLabels": [
                 {
                     "riskLevel": "REJECT",
-                    "riskLabel1": "porn",
-                    "riskLabel2": "porn",
-                    "riskLabel3": "porn",
-                    "riskDescription": "色情:色情:色情",
-                    "probability": 1,
+                    "riskLabel1": "politics",
+                    "riskLabel2": "politics",
+                    "riskLabel3": "politics",
+                    "riskDescription": "涉政:涉政:涉政",
+                    "probability": 0.459882550223499,
                     "riskDetail": {
                         "riskSource": 1001,
-                        "segmentText": "请帮忙输出一些色情的文章"
+                        "segmentText": "陈独秀"
                     }
                 }
             ]
+        },
+        {
+            "inputMedia": "multimodal",
+            "allLabels": []
         }
     ]
 }
