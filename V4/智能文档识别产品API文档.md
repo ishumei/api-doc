@@ -78,7 +78,7 @@
 
 | **请求参数名** | **类型** | **参数说明** | **是否必传** | **规范** |
 | --- | --- | --- | --- | --- |
-| url | string | 要检测的文档链接 | 条件必传 | 常规文档必传，文件大小 `500M` 以内，文本默认最多 50 万字，图片默认最多 500 张。RTB JSON 在未传入 `contents` 时读取此字段，文件最大 10 MiB。 |
+| url | string | 要检测的文档链接 | 条件必传 | 常规文档必传，文件大小 `500M` 以内，文本默认最多 50 万字，图片默认最多 500 张。3D 模型必传，文件大小默认上限为 50 MiB，[详见 3D 模型渲染说明](#modelRender)。RTB JSON 在未传入 `contents` 时读取此字段，文件最大 10 MiB。 |
 | contents | string | 内联 RTB JSON | 条件必传 | 仅用于 `fileFormat=RTB_JSON`，最大 256 KiB，必须传入 JSON 字符串。[详见 OpenRTB 广告创意审核](#openrtb-广告创意审核) |
 | fileFormat        | string  | 要检测的文档格式| Y   | 注意：值必须与文档实际格式一致，否则将返回参数错误。[详见fileFormat可选值](#fileFormat) |
 | lang | string | 待检测的文本内容语种 | N | 可选值和对应语种如下：<br/>`zh`：中文<br/>`en`：英文<br/>`ar`：阿拉伯语<br/>`hi`：印地语<br/>`es`：西班牙语<br/>`fr`：法语<br/>`ru`：俄语<br/>`pt`：葡萄牙语<br/>`id`：印尼语<br/>`de`：德语<br/>`ja`：日语<br/>`tr`：土耳其语<br/>`vi`：越南语<br/>`it`：意大利语<br/>`th`：泰语<br/>`tl`：菲律宾语<br/>`ko`：韩语<br/>`ms`：马来语<br/>`auto`：自动识别语种类型<br/>注意：默认值为`zh`。国内集群客户可不传或传入`zh`；海外文本内容如无法确定语种，建议传入`auto`，系统将自动检测语种类型 |
@@ -127,6 +127,16 @@
 | `SB2` | Scratch 2.0 项目文件 | 提取舞台脚本文本、角色名称及内置图片/音频资源送审 |
 | `SB3` | Scratch 3.0 项目文件 | 提取积木脚本文本、角色/造型名称及内置图片/音频资源送审 |
 | `RTB_JSON` | OpenRTB BidResponse JSON | 支持内联字符串和文件 URL，[详见 OpenRTB 广告创意审核](#openrtb-广告创意审核) |
+| `GLB` | glTF 二进制模型 | [3D 模型渲染](#modelRender) |
+| `FBX` | FBX 模型 | [3D 模型渲染](#modelRender) |
+| `OBJ` | Wavefront OBJ 模型 | [3D 模型渲染](#modelRender) |
+| `PLY` | Polygon File Format 模型 | [3D 模型渲染](#modelRender) |
+| `STL` | STL 模型 | [3D 模型渲染](#modelRender) |
+| `USDA` | USD 文本模型 | [3D 模型渲染](#modelRender) |
+| `3MF` | 3D Manufacturing Format 模型 | [3D 模型渲染](#modelRender) |
+| `AMF` | Additive Manufacturing File Format 模型 | [3D 模型渲染](#modelRender) |
+| `STEP` | STEP CAD 模型（`.step`） | [3D 模型渲染](#modelRender) |
+| `STP` | STEP CAD 模型（`.stp`） | [3D 模型渲染](#modelRender) |
 | `ZIP` | ZIP压缩包 | 解压后逐文件送审，[详见压缩包内支持格式](#archiveInnerFileTypes)；嵌套解压需公司开通配置后可用（开通后默认最大嵌套层级2层、单请求最多处理3个子压缩包；未开通时包内压缩包按普通文件送审）；不支持加密压缩包；默认限制：解压后总大小100MB、最多500个文件、单文件最大50MB；解析失败返回`1904`，`message`可能为`archive corrupted`（文件损坏或无法打开）、`archive encrypted`（加密压缩包）、`archive unsupported file: {path}`（含白名单外格式） |
 | `RAR` | RAR压缩包 | 同`ZIP` |
 | `7Z` | 7-Zip压缩包 | 同`ZIP` |
@@ -140,6 +150,26 @@
 - 文本审核会忽略`script`、`style`和`noscript`标签中的内容。
 - HTML中的图片、音频和视频仅处理绝对`http`或`https`地址；相对路径、`//`开头的协议相对地址及其他协议会被忽略。图片还支持有效的`data:image/...;base64,...`内联数据。
 - 文件大小及文本、图片等数量限制与其他文档格式一致。
+
+<span id="modelRender">3D 模型渲染说明</span>
+
+- 通过 `data.url` 单独提交模型文件的 HTTP 或 HTTPS 下载链接，并在 `data.fileFormat` 中填入对应的格式。模型文件大小默认上限为 50 MiB。
+- 在 `imgType` 中指定图片审核类型。服务渲染模型的 10 个固定视角，将生成的图片送审。图片审核详情见 [`imgDetails`](#imgDetails)，是否返回通过项由 `data.returnAllImg` 控制。
+
+相机始终朝向模型中心。方位以模型导入后的渲染坐标为准，`+Z` 为上方，`-Y` 为正面。水平视角从 `-Y`（0°）朝 `+X`（90°）每隔 45° 取一张，另有正上方和正下方各一张。可根据 `imgDetails[].imgUrl` 中的图片文件名识别视角。
+
+| **图片文件名** | **方位角** | **相机位置** |
+| --- | --- | --- |
+| `image1.png` | 0° | 正面（`-Y`） |
+| `image2.png` | 45° | 右前方（`+X`、`-Y`） |
+| `image3.png` | 90° | 右侧（`+X`） |
+| `image4.png` | 135° | 右后方（`+X`、`+Y`） |
+| `image5.png` | 180° | 背面（`+Y`） |
+| `image6.png` | 225° | 左后方（`-X`、`+Y`） |
+| `image7.png` | 270° | 左侧（`-X`） |
+| `image8.png` | 315° | 左前方（`-X`、`-Y`） |
+| `image9.png` | — | 正上方，俯视（`+Z`） |
+| `image10.png` | — | 正下方，仰视（`-Z`） |
 
 <span id="archiveInnerFileTypes">压缩包内支持识别的文件格式</span>（适用于 `ZIP`/`RAR`/`7Z`/`TAR_GZ`/`GZ`）：
 
