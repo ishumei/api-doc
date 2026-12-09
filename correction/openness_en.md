@@ -524,4 +524,154 @@ Sub-parameters in filter:
 | code     | int    | Return code, 1100 for success, others for failure | Yes     |
 | message  | string | Detailed description       | Yes     |
 
-**Output
+**Output Example**
+
+```json
+{
+  "code": 1100,
+  "message": "Request succeeded"
+}
+```
+
+### 2.5. Query Risk Trend Statistics
+
+Query risk trends and call volume summaries for a time range, with statistics by application, channel, and service.
+
+**Request URL**
+https://api-web.fengkongcloud.com/api/statisticTendency/riskLevelTrend
+
+**Request Method**
+POST
+
+**Character Encoding**
+UTF-8
+
+**Recommended Timeout**
+10s
+
+**Authentication**
+
+External APIs are authenticated with Accesskey (the parameter key is X-Accesskey), which must be carried in the HTTP request header for every request.
+
+Request header parameters:
+
+| Field       | Type   | Required | Description                                                                       |
+| ----------- | ------ | -------- | --------------------------------------------------------------------------------- |
+| X-Accesskey | string | Yes      | Used for authentication, provided by Shumei when the account service is activated |
+
+Other request parameters are placed in the HTTP Body:
+
+| Field        | Type   | Required | Description                                                                    |
+| ------------ | ------ | -------- | ------------------------------------------------------------------------------ |
+| organization | string | Yes      | Company identifier                                                             |
+| startDay     | string | Yes      | Start date in YYYY-MM-DD format, e.g., 2019-11-01                              |
+| endDay       | string | Yes      | End date in YYYY-MM-DD format, e.g., 2019-11-01                                |
+| serviceId    | string | Yes      | Service identifier, see the serviceId values below                             |
+| appId        | string | No       | Application identifier; omit to query all applications                         |
+| channel      | string | No       | Channel; separate multiple values with \|, e.g., aa\|bb; omit for all channels |
+
+serviceId values:
+
+| serviceId                | Description                                      |
+| ------------------------ | ------------------------------------------------ |
+| `POST_TEXT`              | Intelligent text recognition                     |
+| `POST_IMG`               | Intelligent image recognition                    |
+| `POST_AUDIO`             | Intelligent audio file recognition               |
+| `POST_AUDIOCLIPS`        | Intelligent audio file clip recognition          |
+| `POST_AUDIOSTREAM`       | Intelligent audio stream recognition             |
+| `POST_AUDIOSTREAMCLIPS`  | Intelligent audio stream clip recognition        |
+| `POST_VIDEO`             | Intelligent video file recognition               |
+| `POST_VIDEO_IMG`         | Intelligent video file frame image recognition   |
+| `POST_VIDEO_AUDIO`       | Intelligent video file audio clip recognition    |
+| `POST_VIDEOSTREAM`       | Intelligent video stream recognition             |
+| `POST_VIDEOSTREAM_IMG`   | Intelligent video stream frame image recognition |
+| `POST_VIDEOSTREAM_AUDIO` | Intelligent video stream audio clip recognition  |
+| `POST_ARTICLE`           | Intelligent web page recognition                 |
+| `ACCOUNT_REGISTER`       | Registration risk trend                          |
+| `ACCOUNT_LOGIN`          | Login risk trend                                 |
+| `POST_EVENT`             | Event risk trend                                 |
+| `ANTI_ROBOT_MARKETING`   | Anti-fraud for marketing campaigns               |
+| `ANTI_ROBOT_SMS`         | SMS channel protection                           |
+| `VERIFY_CAPTCHA`         | CAPTCHA risk trend                               |
+| `SVERIFY_CAPTCHA`        | Secondary verification trend                     |
+
+**Input Example**
+
+```json
+{
+  "organization": "b4sAzy3xcdjGWUDW7TP6",
+  "startDay": "2020-06-05",
+  "endDay": "2020-06-11",
+  "serviceId": "POST_VIDEO"
+}
+```
+
+**Output Parameters**
+
+| Field    | Type   | Description                                                                                                                               |
+| -------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| code     | int    | Return code<br />1100: success<br />1901: QPS limit exceeded<br />1902: invalid parameter<br />1903: service failure<br />9100: insufficient balance<br />9101: no permission |
+| message  | string | Detailed description of the return code                                                                                                   |
+| contents | object | Content                                                                                                                                   |
+
+Sub-parameters in contents:
+
+| Field | Type   | Description                 |
+| ----- | ------ | --------------------------- |
+| trend | object | Risk trend details          |
+| count | object | Call volume summary details |
+
+Sub-parameters in trend:
+
+| Field  | Type       | Description                                                                                                                                            |
+| ------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| x_axis | json_array | Time axis. For data within 7 days, values are precise to the hour, e.g., "2020-09-17 11:00"; for longer ranges, precise to the day, e.g., "2020-09-17" |
+| pass   | json_array | Pass volume                                                                                                                                            |
+| review | json_array | Review volume                                                                                                                                          |
+| reject | json_array | Reject volume                                                                                                                                          |
+| total  | json_array | Total call volume                                                                                                                                      |
+
+Sub-parameters in count:
+
+| Field      | Type | Description                                  |
+| ---------- | ---- | -------------------------------------------- |
+| pass       | int  | Total passes in the selected time range      |
+| review     | int  | Total reviews in the selected time range     |
+| reject     | int  | Total rejects in the selected time range     |
+| totalCount | int  | Total call volume in the selected time range |
+
+> The duration field (duration statistics) shown in the output example is not yet defined in the parameter tables above; please confirm with Shumei before relying on it.
+
+**Output Example**
+
+```json
+{
+  "code": 1100,
+  "message": "Success",
+  "contents": {
+    "trend": {
+      "pass": [0, 0, 0, 0, 0, 0, 0],
+      "review": [0, 0, 0, 0, 0, 0, 0],
+      "reject": [0, 0, 0, 0, 0, 0, 0],
+      "total": [0, 0, 0, 0, 0, 0, 0],
+      "x_axis": [
+        "2020-06-05",
+        "2020-06-06",
+        "2020-06-07",
+        "2020-06-08",
+        "2020-06-09",
+        "2020-06-10",
+        "2020-06-11"
+      ],
+      "duration": [0, 0, 0, 0, 0, 0, 0]
+    },
+    "count": {
+      "pass": 0,
+      "review": 0,
+      "reject": 0,
+      "total": 0,
+      "duration": 0
+    }
+  }
+}
+```
