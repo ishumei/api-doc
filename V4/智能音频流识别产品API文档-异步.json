@@ -1217,6 +1217,22 @@
             ]
           },
           {
+            "req_name": "strSpeakers",
+            "type": "json_array",
+            "param_description": "该音频片段说话人字符串ID信息",
+            "required": false,
+            "param_specification": "该音频片段时间窗内检测到的说话人字符串uid信息。\n备注：目前仅支持声网合流音频审核回调",
+            "son": [
+              {
+                "req_name": "uid",
+                "type": "string",
+                "param_description": "说话人字符串uid",
+                "required": true,
+                "param_specification": ""
+              }
+            ]
+          },
+          {
             "req_name": "vadCode",
             "type": "int",
             "param_description": "该音频片段的静音状态",
@@ -1474,6 +1490,21 @@
             {
               "uid":4,
               "volume":255
+            }
+          ]
+        ],
+        "strSpeakers":[
+          [
+            {
+              "uid":"user_a"
+            }
+          ],
+          [
+            {
+              "uid":"user_b"
+            },
+            {
+              "uid":"user_c"
             }
           ]
         ]
