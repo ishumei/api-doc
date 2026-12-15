@@ -1221,7 +1221,7 @@
             "type": "json_array",
             "param_description": "该音频片段说话人字符串ID信息",
             "required": false,
-            "param_specification": "该音频片段时间窗内检测到的说话人字符串uid信息。\n备注：目前仅支持声网合流音频审核回调",
+            "param_specification": "该音频片段时间窗内检测到的说话人字符串uid信息。\n备注：目前仅支持腾讯合流音频审核回调",
             "son": [
               {
                 "req_name": "uid",
